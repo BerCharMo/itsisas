@@ -1,0 +1,63 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_pass}
+      MARIADB_DATABASE: ${DB_DATABASE:-itsisas}
+      MARIADB_USER: ${DB_USERNAME:-itsisas_user}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-itsisas_pass}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    volumes:
+      - itsisas_db_data:/var/lib/mysql
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "${WEB_PORT:-8888}:8080"
+    environment:
+      ITFLOW_I18N: ${ITFLOW_I18N:-es}
+      ITFLOW_APP_DIR: /var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/login.php"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - ./:/var/www/html
+      - ./i18n:/opt/itflow-i18n:ro
+
+  # ITFlow's own cron: one dispatcher every minute, jobs require'd into it.
+  # Without this the mail queue, SLA timers, invoices and backups never run.
+  cron:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      ITFLOW_I18N: ${ITFLOW_I18N:-es}
+      ITFLOW_APP_DIR: /var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "while :; do php /var/www/html/cron/cron.php >/dev/null 2>&1; sleep 60; done"]
+    volumes:
+      - ./:/var/www/html
+      - ./i18n:/opt/itflow-i18n:ro
+
+volumes:
+  itsisas_db_data:
