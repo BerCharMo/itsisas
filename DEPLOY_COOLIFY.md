@@ -44,6 +44,11 @@ login se niega a usarlo.
 `config.php` vive en el checkout que Coolify clona, así que sobrevive a los
 redeployments. `uploads/` también.
 
+El contenedor arranca como root (Coolify clona como root) y el entrypoint deja
+`/var/www/html` y `uploads/` en uid 1000, que es como corren los workers de
+Apache: si no, el asistente no podría escribir `config.php` y fallaría el check
+*ITFlow's folder can be written to*.
+
 ## 5. Cron
 
 El servicio `cron` corre `php cron/cron.php` cada minuto: cola de correos, SLA,
