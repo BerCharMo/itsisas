@@ -53,6 +53,7 @@ define('ITFLOW_CRON_DISPATCHER', true);
 
 require_once "includes/cron_lock.php";
 require_once "../config.php";
+if (getenv('ITFLOW_I18N') === 'es' && is_file('/opt/itflow-i18n/translator.php')) { require_once '/opt/itflow-i18n/translator.php'; }
 
 // Set Timezone
 require_once "../includes/inc_set_timezone.php";

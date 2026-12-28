@@ -674,6 +674,7 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
     $from = $opts['from'] ?? emailFrom();
     // To fit the queue's columns (emailFit())
     $subject = emailFit($subject);
+    if (function_exists('itflow_i18n_text')) { $subject = itflow_i18n_text($subject); }
     $queued_at = !empty($opts['queued_at']) && strtotime((string) $opts['queued_at']) ? date('Y-m-d H:i:s', strtotime((string) $opts['queued_at'])) : '';
     $attachments = array_values(array_filter((array) ($opts['attachments'] ?? [])));
     // The ticket whose pictures its message may carry (functions/ticket_pictures.php)
@@ -713,6 +714,7 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
         $html = emailHtml(array_merge($email, [
             'name' => array_key_exists('greet', $recipient) ? $recipient['greet'] : $name,
         ], $footnote !== null ? ['footnote' => $footnote] : [], !empty($recipient['unsubscribe']) && !$together ? ['unsubscribe' => (string) $recipient['unsubscribe']] : []));
+        if (function_exists('itflow_i18n_html')) { $html = itflow_i18n_html($html); }
         // Its own headers - a List-Unsubscribe for its link - with the conversation's and the automatic ones
         $headers = ($thread !== null ? ticketMailHeaders($thread_id, (string) $from['email'], $thread) : []) + $auto_headers + (!$together ? (array) ($recipient['headers'] ?? []) : [])
             + ($reply_to !== '' ? ['Reply-To' => $reply_to] : []);
